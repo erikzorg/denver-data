@@ -1,0 +1,19 @@
+from datetime import date
+import holidays
+import pandas as pd
+
+
+def add_holiday_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Tag U.S. federal holidays (excluding weekday 'observed' duplicates) plus Halloween."""
+    years = range(int(df["year"].min()), int(df["year"].max()) + 1)
+    us_holidays = holidays.US(years=years, observed=False)
+
+    # Build explicit date -> holiday_name lookup and add Halloween (Oct 31)
+    holiday_lookup = dict(us_holidays.items())
+    for y in years:
+        holiday_lookup[date(y, 10, 31)] = "Halloween"
+
+    # Vectorized .map() on date objects (fast, avoids timestamp/midnight mismatch)
+    df["holiday_name"] = df["first_occurrence_dt"].dt.date.map(holiday_lookup)
+    df["is_holiday"] = df["holiday_name"].notna()
+    return df
